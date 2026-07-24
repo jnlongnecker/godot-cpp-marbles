@@ -1,0 +1,8 @@
+[gd_resource type="MarbleStats" format=3 uid="uid://bdb0b4l1a4g4m"]
+
+[resource]
+stats = Dictionary[int, float]({
+0: 4.0,
+2: 25.0,
+3: 1.0
+})

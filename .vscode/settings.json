@@ -1,0 +1,10 @@
+{
+    "godotTools.editorPath.godot4": "e:\\Godot\\Engine\\4.7\\Godot_v4.7-stable_win64.exe",
+    "cSpell.ignoreWords": [
+        "GDREGISTER"
+    ],
+    "cSpell.enabledFileTypes": {
+        "cpp": false
+    },
+    "cmake.sourceDirectory": "E:/Godot/Projects/quantum-marbles/godot-cpp"
+}

@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://b2co5d6mgol66"]
+
+[ext_resource type="Script" uid="uid://djdgn8iwf4lii" path="res://physics_solver.gd" id="1_xrvgy"]
+[ext_resource type="Texture2D" uid="uid://bp7tnenevypy0" path="res://icon.svg" id="2_i37i2"]
+[ext_resource type="Script" uid="uid://busbxlc1ulvno" path="res://shooter.gd" id="3_17g6i"]
+
+[sub_resource type="MarbleStats" id="MarbleStats_17g6i"]
+stats = Dictionary[int, float]({
+0: 4.0,
+1: 1.0,
+4: 20.0
+})
+
+[node name="GameBoard" type="Node2D" unique_id=1215984948]
+
+[node name="Board Bounds" type="Polygon2D" parent="." unique_id=1813940792]
+position = Vector2(144, 47)
+color = Color(0.66767997, 0.4297013, 0.26400846, 1)
+polygon = PackedVector2Array(0, 0, 850, 0, 850, 565, 0, 565)
+
+[node name="Physics Solver" type="Node2D" parent="." unique_id=1399461729 node_paths=PackedStringArray("board_poly", "marbles", "shooters")]
+script = ExtResource("1_xrvgy")
+board_poly = NodePath("../Board Bounds")
+marbles = [NodePath("../Marbles/Marble")]
+shooters = [NodePath("../Marbles/Marble/Shooter")]
+
+[node name="Marbles" type="Node2D" parent="." unique_id=2079401689]
+
+[node name="Marble" type="Marble" parent="Marbles" unique_id=120038354]
+stats = SubResource("MarbleStats_17g6i")
+position = Vector2(570, 319)
+
+[node name="Sprite2D" type="Sprite2D" parent="Marbles/Marble" unique_id=1943268753]
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("2_i37i2")
+
+[node name="Shooter" type="Node2D" parent="Marbles/Marble" unique_id=1330191059]
+script = ExtResource("3_17g6i")
+metadata/_custom_type_script = "uid://busbxlc1ulvno"
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=159340138]
+anchor_mode = 0
