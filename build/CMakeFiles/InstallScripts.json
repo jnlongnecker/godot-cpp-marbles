@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"E:/Godot/Projects/quantum-marbles/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

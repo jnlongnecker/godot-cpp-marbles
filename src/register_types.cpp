@@ -17,6 +17,8 @@ void initialize_marble_physics(godot::ModuleInitializationLevel p_level)
     GDREGISTER_CLASS(Marbles::Marble);
     GDREGISTER_CLASS(Marbles::PhysicsProjection);
     GDREGISTER_CLASS(Marbles::TickState);
+    GDREGISTER_CLASS(Marbles::MarbleMod);
+    GDREGISTER_CLASS(Marbles::MarbleOrchestrator);
 }
 
 void uninitialize_marble_physics(godot::ModuleInitializationLevel p_level)

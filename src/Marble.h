@@ -4,6 +4,7 @@
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/classes/shape2d.hpp>
 #include <set>
+#include <functional>
 #include "MarbleStats.h"
 #include "MarblePhysicsState.h"
 
@@ -18,7 +19,6 @@ namespace Marbles
         void _apply_friction(double delta);
 
     public:
-        int marble_id;
         godot::Ref<MarbleStats> stats;
         godot::Ref<MarblePhysicsState> physics_state;
         // Can't be a StringName, causes a crash of the extension
@@ -27,9 +27,7 @@ namespace Marbles
         inline static const char *SIGNAL_MARBLE_COLLIDE_SHAPE = "marble_collide_shape";
         inline static const char *SIGNAL_MARBLE_STOPPED = "marble_stopped";
 
-        Marble();
         void _enter_tree() override;
-        void set_id(int new_id) { marble_id = new_id; }
         godot::Ref<MarbleStats> get_stats() { return stats; }
         void set_stats(godot::Ref<MarbleStats> new_stats) { stats = new_stats; }
         godot::Ref<MarblePhysicsState> get_physics() const;

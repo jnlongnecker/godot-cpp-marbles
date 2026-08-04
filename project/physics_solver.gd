@@ -2,7 +2,7 @@ extends Node2D
 class_name PhysicsSolver
 
 @export var board_poly: Polygon2D
-@export var marbles: Array[Marble]
+@export var marbles: Array[MarbleOrchestrator]
 @export var shooters: Array[Shooter]
 
 var tick: int
@@ -38,4 +38,5 @@ func _apply_tick_state(state: TickState):
 	var physics_data := state.read_data();
 	for i in range(0, physics_data.size()):
 		var bundle: MarbleStateBundle = physics_data[i]
-		marbles[i].position = bundle.get_state().get_position()
+		var marble: Marble = marbles[i].get_marble()
+		marble.position = bundle.get_state().get_position()

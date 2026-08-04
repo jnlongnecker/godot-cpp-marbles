@@ -7,7 +7,7 @@
 #include <godot_cpp/classes/semaphore.hpp>
 #include <unordered_map>
 #include <vector>
-#include "Marble.h"
+#include "MarbleOrchestrator.hpp"
 #include "TickState.hpp"
 #include "PhysicsInputEvent.hpp"
 
@@ -34,19 +34,17 @@ namespace Marbles
         godot::Ref<TickState> tick_physics(double delta, int tick);
         void want_physics_input(godot::Ref<PhysicsInputEvent> const evt, int at_tick);
         void want_bulk_physics_input(godot::TypedArray<godot::Ref<PhysicsInputEvent>> const &evts, int at_tick);
-        void update_marble_list(godot::TypedArray<Marble> const &marbles);
+        void update_marble_list(godot::TypedArray<MarbleOrchestrator> const &marbles);
         godot::TypedArray<godot::Ref<TickState>> project(double delta, int steps = std::numeric_limits<int>::max());
         void set_to(godot::Ref<TickState> state, int on_tick);
 
-        static godot::Ref<PhysicsProjection> create(godot::TypedArray<Marble> marbles, godot::Vector2 board_min, godot::Vector2 board_max)
+        static godot::Ref<PhysicsProjection> create(godot::TypedArray<MarbleOrchestrator> marbles, godot::Vector2 board_min, godot::Vector2 board_max)
         {
             godot::Ref<PhysicsProjection> projection;
             projection.instantiate();
             projection->update_marble_list(marbles);
-            godot::print_line("Initialized list with ", projection->marbles.size(), " marbles");
             projection->board_max = board_max;
             projection->board_min = board_min;
-            godot::print_line("Board Max: ", board_max, " | Board Min: ", board_min);
             return projection;
         }
         PhysicsProjection();
@@ -58,7 +56,7 @@ namespace Marbles
         bool kill_thread;
 
         // Physics Data
-        std::vector<Marble> marbles;
+        std::vector<MarbleOrchestrator> marbles;
         godot::Vector2 board_min;
         godot::Vector2 board_max;
         double default_delta;
@@ -79,9 +77,9 @@ namespace Marbles
         void _apply_input_events(std::vector<godot::Ref<PhysicsInputEvent>> const &events);
 
     protected:
-        void _on_marble_stopped(Marble *marble);
-        void _on_marble_collide_marble(Marble *m1, Marble *m2);
-        void _on_marble_collide_wall(Marble *marble);
+        void _on_marble_stopped(MarbleOrchestrator *orchestrator);
+        void _on_marble_collide_marble(MarbleOrchestrator *o1, MarbleOrchestrator *o2);
+        void _on_marble_collide_wall(MarbleOrchestrator *orchestrator);
         static void _bind_methods();
     };
 }

@@ -1,0 +1,4 @@
+E:/Godot/Projects/quantum-marbles/build/CMakeFiles/generate_bindings.dir
+E:/Godot/Projects/quantum-marbles/build/CMakeFiles/godot-cpp.dir
+E:/Godot/Projects/quantum-marbles/build/CMakeFiles/edit_cache.dir
+E:/Godot/Projects/quantum-marbles/build/CMakeFiles/rebuild_cache.dir

@@ -15,10 +15,6 @@ void Marbles::Marble::_apply_friction(double delta)
     physics_state->apply_force(-vec_friction);
 }
 
-Marbles::Marble::Marble()
-{
-}
-
 // At this point, values from the editor will have been populated if they will ever
 void Marbles::Marble::_enter_tree()
 {
@@ -31,9 +27,6 @@ void Marbles::Marble::_enter_tree()
     physics_state = Marbles::MarblePhysicsState::with_mass(mass);
     checked_marbles = std::set<godot::StringName>();
     physics_state->position = get_position();
-
-    stats->print_debug();
-    godot::print_line("Starting at position ", get_position());
 }
 
 godot::Ref<Marbles::MarblePhysicsState> Marbles::Marble::get_physics() const
@@ -53,12 +46,12 @@ void Marbles::Marble::stop()
 
 bool Marbles::Marble::tick(double delta)
 {
+    checked_marbles.clear();
     if (physics_state->state == Marbles::MarblePhysicsState::DISABLED)
     {
         return true;
     }
 
-    checked_marbles.clear();
     _apply_friction(delta);
     return physics_state->tick();
 }
@@ -73,28 +66,31 @@ bool Marbles::Marble::collide_boundaries(godot::Vector2 min, godot::Vector2 max)
     double radius = stats->get(Marbles::MarbleStats::STAT_SIZE);
     godot::Vector2 pos = physics_state->position;
     godot::Vector2 new_pos = physics_state->position;
+    godot::Vector2 collision_force = godot::Vector2{0, 0};
     bool collision = false;
     if (pos.x - radius < min.x || pos.x + radius > max.x)
     {
-        godot::Vector2 collision_force = godot::Vector2{-2 * physics_state->velocity.x, 0};
+        collision_force = godot::Vector2{-2 * physics_state->velocity.x, 0};
         new_pos.x = std::clamp<double>(pos.x, min.x + radius, max.x - radius);
-        physics_state->apply_force(collision_force);
         collision = true;
     }
     if (pos.y - radius < min.y || pos.y + radius > max.y)
     {
-        godot::Vector2 collision_force = godot::Vector2{0, -2 * physics_state->velocity.x};
+        collision_force = godot::Vector2{0, -2 * physics_state->velocity.y};
         new_pos.y = std::clamp<double>(pos.y, min.y + radius, max.y - radius);
-        physics_state->apply_force(collision_force);
         collision = true;
     }
-    physics_state->set_position(new_pos);
+    if (collision)
+    {
+        physics_state->set_position(new_pos);
+        physics_state->apply_force(collision_force);
+    }
     return collision;
 }
 
 bool Marbles::Marble::collide_marble(Marbles::Marble *other_marble)
 {
-    if (checked_marbles.find(other_marble->get_name()) == checked_marbles.end())
+    if (checked_marbles.find(other_marble->get_name()) != checked_marbles.end())
     {
         return false;
     }
@@ -132,7 +128,7 @@ bool Marbles::Marble::collide_marble(Marbles::Marble *other_marble)
     double overlap = their_radius + my_radius - dist;
 
     physics_state->sub_from_position(vec_collision_normal * (overlap * my_vel_ratio));
-    other_marble->physics_state->sub_from_position(vec_collision_normal * (overlap * their_vel_ratio));
+    other_marble->physics_state->add_to_position(vec_collision_normal * (overlap * their_vel_ratio));
 
     // Calculate impulse & apply forces
     double speed = vec_relative.dot(vec_collision_normal);
@@ -141,16 +137,15 @@ bool Marbles::Marble::collide_marble(Marbles::Marble *other_marble)
 
     double impulse = 2 * speed / (my_mass + their_mass);
     physics_state->apply_force(impulse * their_mass * -vec_collision_normal);
-    other_marble->physics_state->apply_force(impulse * my_mass * -vec_collision_normal);
+    other_marble->physics_state->apply_force(impulse * my_mass * vec_collision_normal);
 
     // Emit signal
-    emit_signal(SIGNAL_MARBLE_COLLIDE_MARBLE, this, other_marble);
+    // emit_signal(SIGNAL_MARBLE_COLLIDE_MARBLE, this, other_marble);
     return true;
 }
 
 void Marbles::Marble::_bind_methods()
 {
-    godot::ClassDB::bind_method(godot::D_METHOD("set_id", "marble_id"), &Marbles::Marble::set_id);
     godot::ClassDB::bind_method(godot::D_METHOD("get_physics"), &Marbles::Marble::get_physics);
     godot::ClassDB::bind_method(godot::D_METHOD("get_stats"), &Marbles::Marble::get_stats);
     godot::ClassDB::bind_method(godot::D_METHOD("set_stats", "new_stats"), &Marbles::Marble::set_stats);

@@ -15,7 +15,6 @@ void Marbles::PhysicsProjection::start_physics_thread(double delta, int from_tic
     max_tick_index = 0;
     min_tick = from_tick;
     max_tick = from_tick;
-    godot::print_line("Ticking initial physics state");
     godot::Ref<TickState> state_0 = tick_physics(0, from_tick);
     computed_tick_states.push_back(state_0);
 
@@ -79,32 +78,29 @@ godot::Ref<TickState> Marbles::PhysicsProjection::tick_physics(double delta, int
     curr_state->tick = tick;
     for (int i = 0; i < marbles.size(); i++)
     {
-        Marble *marble = &marbles[i];
+        MarbleOrchestrator *orchestrator = &marbles[i];
+        Marble *marble = orchestrator->get_marble();
         if (marble->tick(delta))
         {
-            _on_marble_stopped(marble);
-        }
-        if (marble->physics_state->state != MarblePhysicsState::MOVING)
-        {
-            curr_state->marble_data.append(MarbleStateBundle::create(marble->physics_state->copy(), marble->stats->get_snapshot()));
-            continue;
+            _on_marble_stopped(orchestrator);
         }
         if (marble->collide_boundaries(board_min, board_max))
         {
-            _on_marble_collide_wall(marble);
+            _on_marble_collide_wall(orchestrator);
         }
-        // for (int j = i; j < marbles.size(); j++)
-        // {
-        //     Marble *other_marble = &marbles[j];
-        //     if (other_marble->physics_state->state == MarblePhysicsState::DISABLED)
-        //     {
-        //         continue;
-        //     }
-        //     if (marble->collide_marble(other_marble))
-        //     {
-        //         _on_marble_collide_marble(marble, other_marble);
-        //     }
-        // }
+        for (int j = i; j < marbles.size(); j++)
+        {
+            MarbleOrchestrator *other_orchestrator = &marbles[j];
+            Marble *other_marble = other_orchestrator->get_marble();
+            if (other_marble->physics_state->state == MarblePhysicsState::DISABLED)
+            {
+                continue;
+            }
+            if (marble->collide_marble(other_marble))
+            {
+                _on_marble_collide_marble(orchestrator, other_orchestrator);
+            }
+        }
         curr_state->marble_data.append(MarbleStateBundle::create(marble->physics_state->copy(), marble->stats->get_snapshot()));
         if (marble->physics_state->velocity.length_squared() != 0)
         {
@@ -154,27 +150,14 @@ void Marbles::PhysicsProjection::want_bulk_physics_input(godot::TypedArray<godot
     gate->post();
 }
 
-void Marbles::PhysicsProjection::update_marble_list(godot::TypedArray<Marble> const &new_marbles)
+void Marbles::PhysicsProjection::update_marble_list(godot::TypedArray<MarbleOrchestrator> const &new_marbles)
 {
-    if (!marbles.empty())
-    {
-        for (int i = 0; i < marbles.size(); i++)
-        {
-            Marble *marble = &marbles[i];
-            marble->disconnect(Marble::SIGNAL_MARBLE_COLLIDE_MARBLE, godot::Callable(this, HANDLER_MARBLE_COLLIDE_MARBLE));
-            marble->disconnect(Marble::SIGNAL_MARBLE_COLLIDE_WALL, godot::Callable(this, HANDLER_MARBLE_COLLIDE_WALL));
-            marble->disconnect(Marble::SIGNAL_MARBLE_STOPPED, godot::Callable(this, HANDLER_MARBLE_STOPPED));
-        }
-    }
     marbles.clear();
     for (int i = 0; i < new_marbles.size(); i++)
     {
         Object *elem = new_marbles[i];
-        Marble *marble = Object::cast_to<Marble>(elem);
+        MarbleOrchestrator *marble = Object::cast_to<MarbleOrchestrator>(elem);
         marbles.push_back(*marble);
-        marble->connect(Marble::SIGNAL_MARBLE_COLLIDE_MARBLE, godot::Callable(this, HANDLER_MARBLE_COLLIDE_MARBLE));
-        marble->connect(Marble::SIGNAL_MARBLE_COLLIDE_WALL, godot::Callable(this, HANDLER_MARBLE_COLLIDE_WALL));
-        marble->connect(Marble::SIGNAL_MARBLE_STOPPED, godot::Callable(this, HANDLER_MARBLE_STOPPED));
     }
 }
 
@@ -206,7 +189,7 @@ Marbles::PhysicsProjection::PhysicsProjection()
 {
     board_max = godot::Vector2{0, 0};
     board_min = godot::Vector2{0, 0};
-    marbles = std::vector<Marble>();
+    marbles = std::vector<MarbleOrchestrator>();
 
     input_events = std::unordered_map<int, std::vector<godot::Ref<PhysicsInputEvent>>>();
     computed_tick_states = std::vector<godot::Ref<TickState>>();
@@ -272,7 +255,8 @@ void Marbles::PhysicsProjection::_load_tick_state(int index)
     godot::Ref<TickState> state = computed_tick_states[index];
     for (int i = 0; i < state->marble_data.size(); i++)
     {
-        Marble *marble = &marbles[i];
+        MarbleOrchestrator *orchestrator = &marbles[i];
+        Marble *marble = orchestrator->get_marble();
         godot::Ref<MarbleStateBundle> bundle = state->marble_data[i];
         marble->load_physics_state(bundle->state);
         marble->stats->load_snapshot(bundle->stat_snapshot);
@@ -284,7 +268,8 @@ void Marbles::PhysicsProjection::_apply_input_events(std::vector<godot::Ref<Phys
     for (int i = 0; i < events.size(); i++)
     {
         godot::Ref<PhysicsInputEvent> evt = events[i];
-        Marble *marble = &marbles[evt->who];
+        MarbleOrchestrator *orchestrator = &marbles[evt->who];
+        Marble *marble = orchestrator->get_marble();
         if (evt->position_override.has_value())
         {
             marble->physics_state->set_position(evt->position_override.value());
@@ -296,32 +281,53 @@ void Marbles::PhysicsProjection::_apply_input_events(std::vector<godot::Ref<Phys
     }
 }
 
-void Marbles::PhysicsProjection::_on_marble_stopped(Marble *marble)
+void Marbles::PhysicsProjection::_on_marble_stopped(MarbleOrchestrator *orchestrator)
 {
     godot::Ref<PhysicsEvent> evt;
     evt.instantiate();
-    evt->who = marble->marble_id;
+    evt->who = orchestrator->orchestrator_id;
     evt->did_what = PhysicsEvent::STOPPED;
     curr_state->events.append(evt);
+
+    std::vector<MarbleMod *> *mod_list = orchestrator->get_mods();
+    for (int i = 0; i < mod_list->size(); i++)
+    {
+        MarbleMod *mod = mod_list->at(i);
+        mod->call_on_marble_stop(orchestrator->get_marble());
+    }
 }
 
-void Marbles::PhysicsProjection::_on_marble_collide_marble(Marble *m1, Marble *m2)
+void Marbles::PhysicsProjection::_on_marble_collide_marble(MarbleOrchestrator *o1, MarbleOrchestrator *o2)
 {
     godot::Ref<PhysicsEvent> evt;
     evt.instantiate();
-    evt->who = m1->marble_id;
-    evt->with = m2->marble_id;
+    evt->who = o1->orchestrator_id;
+    evt->with = o2->orchestrator_id;
     evt->did_what = PhysicsEvent::COLLISION;
     curr_state->events.append(evt);
+
+    std::vector<MarbleMod *> *mod_list = o1->get_mods();
+    for (int i = 0; i < mod_list->size(); i++)
+    {
+        MarbleMod *mod = mod_list->at(i);
+        mod->call_on_marble_bounce(o1->get_marble(), o2->get_marble());
+    }
 }
 
-void Marbles::PhysicsProjection::_on_marble_collide_wall(Marble *marble)
+void Marbles::PhysicsProjection::_on_marble_collide_wall(MarbleOrchestrator *orchestrator)
 {
     godot::Ref<PhysicsEvent> evt;
     evt.instantiate();
-    evt->who = marble->marble_id;
+    evt->who = orchestrator->orchestrator_id;
     evt->did_what = PhysicsEvent::BOARD_BOUNCE;
     curr_state->events.append(evt);
+
+    std::vector<MarbleMod *> *mod_list = orchestrator->get_mods();
+    for (int i = 0; i < mod_list->size(); i++)
+    {
+        MarbleMod *mod = mod_list->at(i);
+        mod->call_on_wall_bounce(orchestrator->get_marble());
+    }
 }
 
 void Marbles::PhysicsProjection::_bind_methods()

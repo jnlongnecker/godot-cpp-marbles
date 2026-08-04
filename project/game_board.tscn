@@ -14,23 +14,26 @@ polygon = PackedVector2Array(0, 0, 850, 0, 850, 565, 0, 565)
 
 [node name="Marbles" type="Node2D" parent="." unique_id=2079401689]
 
-[node name="Marble" type="Marble" parent="Marbles" unique_id=120038354]
+[node name="MarbleOrchestrator" type="MarbleOrchestrator" parent="Marbles" unique_id=1435594669]
+
+[node name="Marble" type="Marble" parent="Marbles/MarbleOrchestrator" unique_id=120038354]
 stats = ExtResource("1_xh13x")
 position = Vector2(570, 319)
 
-[node name="Sprite2D" type="Sprite2D" parent="Marbles/Marble" unique_id=1943268753]
+[node name="Sprite2D" type="Sprite2D" parent="Marbles/MarbleOrchestrator/Marble" unique_id=1943268753]
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_i37i2")
 
-[node name="Shooter" type="Node2D" parent="Marbles/Marble" unique_id=1330191059]
+[node name="Shooter" type="MarbleMod" parent="Marbles/MarbleOrchestrator" unique_id=1794891199]
+position = Vector2(570, 319)
 script = ExtResource("3_17g6i")
 metadata/_custom_type_script = "uid://busbxlc1ulvno"
 
 [node name="Physics Solver" type="Node2D" parent="." unique_id=1399461729 node_paths=PackedStringArray("board_poly", "marbles", "shooters")]
 script = ExtResource("1_xrvgy")
 board_poly = NodePath("../Board Bounds")
-marbles = [NodePath("../Marbles/Marble")]
-shooters = [NodePath("../Marbles/Marble/Shooter")]
+marbles = [NodePath("../Marbles/MarbleOrchestrator")]
+shooters = [NodePath("../Marbles/MarbleOrchestrator/Shooter")]
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=159340138]
 anchor_mode = 0
