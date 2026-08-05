@@ -93,11 +93,11 @@ The `.h` file is the "header" file. Typically in a header file all you have is t
 
 The `.cpp` file is the implementation file, where you write out the implementations of all your functions. This file will always start by `#include`-ing the `.h` file, since that's the place where everything we're going to implement is declared.
 
-Something to note is that even though this is the convention, you *can* have implementation in the `.h` file if you want to. They're separated out like this for a few reasons, but the one that's relevant nowadays is that it's very clean and you can get an idea of what a class does by just reading the `.h` file without all the implementation cluttering things up. If you need the details, you can just go to the `.cpp`.
+Something to note is that even though this is the convention, you *can* have implementation in the `.h` file if you want to (or need to). They're separated out like this for a few reasons, but the one that's relevant nowadays is that it's very clean and you can get an idea of what a class does by just reading the `.h` file without all the implementation cluttering things up. If you need the details, you can just go to the `.cpp`.
 
 *.hpp*
 
-The `.hpp` file is for when you want to combine declaration with implementation. Typically, you'd do this for classes that have very minimal implementation, which is common for classes and structs that just bundle data.
+The `.hpp` file is basically just like the `.h` file, but it's more specific to c++. `.h` files come from c, while `.hpp` is unique to c++ and tells the compiler that you might be using some special c++ syntax.
 
 ### Classes
 
