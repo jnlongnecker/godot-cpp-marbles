@@ -8,22 +8,28 @@ bool PhysicsProjection::has_unread_state()
     return max_tick > max_read_tick;
 }
 
+// Starts the thread that runs the physics simulation
 void Marbles::PhysicsProjection::start_physics_thread(double delta, int from_tick)
 {
+    // The semaphore & thread are both RefCounted objects, so initialize with .instantiate()
     gate.instantiate();
     working_thread.instantiate();
     max_tick_index = 0;
     min_tick = from_tick;
     max_tick = from_tick;
+    // We can tick the physics to get the starting state of the simulation
     godot::Ref<TickState> state_0 = tick_physics(0, from_tick);
     computed_tick_states.push_back(state_0);
 
+    // Start the simulation thread by supplying the method to use & the thread's priority
     working_thread->start(callable_mp(this, &Marbles::PhysicsProjection::_physics_projection_thread), godot::Thread::PRIORITY_NORMAL);
 }
 
+// Absorbes the worker thread
 void Marbles::PhysicsProjection::end_physics_thread()
 {
     kill_thread = true;
+    // post() unblocks the semaphore, allowing the worker thread to run if it was blocked so it can finish
     gate->post();
     if (working_thread.is_valid())
     {
@@ -31,6 +37,7 @@ void Marbles::PhysicsProjection::end_physics_thread()
     }
 }
 
+// Reads a given tick state from the buffer
 godot::Ref<TickState> Marbles::PhysicsProjection::read_tick(int tick)
 {
     // Clamp the tick to read to the available ticks
@@ -44,6 +51,7 @@ godot::Ref<TickState> Marbles::PhysicsProjection::read_tick(int tick)
     }
 
     int offset = tick - min_tick;
+    // I don't do anything with the max read tick, but it's nice to know since everything before it can be discarded
     if (tick > max_read_tick)
     {
         max_read_tick = tick;
@@ -53,18 +61,6 @@ godot::Ref<TickState> Marbles::PhysicsProjection::read_tick(int tick)
 
 godot::Ref<TickState> Marbles::PhysicsProjection::tick_physics(double delta, int tick)
 {
-    // TODO - Does this even need to exist?
-    // Load specific tick to ensure we're projecting from the right place
-    // if (tick < min_tick)
-    // {
-    //     _load_tick_state(0);
-    // }
-    // else if (tick < max_tick)
-    // {
-    //     int offset = tick - min_tick;
-    //     _load_tick_state(std::max<int>(offset - 1, 0));
-    // }
-
     // Apply any input events occurring this tick
     if (input_events.find(tick) != input_events.end())
     {
@@ -88,10 +84,14 @@ godot::Ref<TickState> Marbles::PhysicsProjection::tick_physics(double delta, int
         {
             _on_marble_collide_wall(orchestrator);
         }
-        for (int j = i; j < marbles.size(); j++)
+
+        // Yes, more efficient algorithms can be used. It's overkill at this point!
+        for (int j = i + 1; j < marbles.size(); j++)
         {
             MarbleOrchestrator *other_orchestrator = &marbles[j];
             Marble *other_marble = other_orchestrator->get_marble();
+
+            // Skip disabled marbles
             if (other_marble->physics_state->state == MarblePhysicsState::DISABLED)
             {
                 continue;
@@ -101,6 +101,8 @@ godot::Ref<TickState> Marbles::PhysicsProjection::tick_physics(double delta, int
                 _on_marble_collide_marble(orchestrator, other_orchestrator);
             }
         }
+
+        // Take our snapshot and put it in the current TickState
         curr_state->marble_data.append(MarbleStateBundle::create(marble->physics_state->copy(), marble->stats->get_snapshot()));
         if (marble->physics_state->velocity.length_squared() != 0)
         {
@@ -112,6 +114,7 @@ godot::Ref<TickState> Marbles::PhysicsProjection::tick_physics(double delta, int
     return curr_state;
 }
 
+// Allows user input into the simulation
 void Marbles::PhysicsProjection::want_physics_input(godot::Ref<PhysicsInputEvent> const evt, int const at_tick)
 {
     std::vector<godot::Ref<PhysicsInputEvent>> evts;
@@ -126,9 +129,12 @@ void Marbles::PhysicsProjection::want_physics_input(godot::Ref<PhysicsInputEvent
     evts.push_back(evt);
     input_events.insert_or_assign(at_tick, evts);
     projection_starting_tick = at_tick;
+
+    // If we receive new input, we've gotta run our simulation! Unblock that semaphore
     gate->post();
 }
 
+// Same as above, but in bulk
 void Marbles::PhysicsProjection::want_bulk_physics_input(godot::TypedArray<godot::Ref<PhysicsInputEvent>> const &new_events, int at_tick)
 {
     std::vector<godot::Ref<PhysicsInputEvent>> evts;
@@ -150,6 +156,7 @@ void Marbles::PhysicsProjection::want_bulk_physics_input(godot::TypedArray<godot
     gate->post();
 }
 
+// If marbles are added or removed from the simulation, we need to update
 void Marbles::PhysicsProjection::update_marble_list(godot::TypedArray<MarbleOrchestrator> const &new_marbles)
 {
     marbles.clear();
@@ -161,6 +168,7 @@ void Marbles::PhysicsProjection::update_marble_list(godot::TypedArray<MarbleOrch
     }
 }
 
+// Runs a projection a set number of steps. I don't use this anywhere, but is useful to have
 godot::TypedArray<godot::Ref<TickState>> Marbles::PhysicsProjection::project(double delta, int steps)
 {
     godot::TypedArray<godot::Ref<TickState>> result = godot::TypedArray<godot::Ref<TickState>>();
@@ -176,6 +184,7 @@ godot::TypedArray<godot::Ref<TickState>> Marbles::PhysicsProjection::project(dou
     return result;
 }
 
+// Sets the simulation to the state of a specific tick. Useful to reset the simulation or rewind it
 void Marbles::PhysicsProjection::set_to(godot::Ref<TickState> state, int on_tick)
 {
     computed_tick_states[0] = state;
@@ -206,6 +215,7 @@ Marbles::PhysicsProjection::PhysicsProjection()
     max_read_tick = -1;
 }
 
+// The worker thread that runs on a loop to simulate the marbles
 void Marbles::PhysicsProjection::_physics_projection_thread()
 {
     while (!kill_thread)
@@ -249,6 +259,8 @@ void Marbles::PhysicsProjection::_physics_projection_thread()
     }
 }
 
+// Loads the simulation at a particular index. Not used, but could be used to step back in the simulation
+// if new input came while the simulation was running (i.e. multiplayer!)
 void Marbles::PhysicsProjection::_load_tick_state(int index)
 {
     index = std::clamp<int>(index, 0, max_tick_index);
@@ -263,6 +275,7 @@ void Marbles::PhysicsProjection::_load_tick_state(int index)
     }
 }
 
+// Applies a list of input events to the simulation
 void Marbles::PhysicsProjection::_apply_input_events(std::vector<godot::Ref<PhysicsInputEvent>> const &events)
 {
     for (int i = 0; i < events.size(); i++)
@@ -281,6 +294,12 @@ void Marbles::PhysicsProjection::_apply_input_events(std::vector<godot::Ref<Phys
     }
 }
 
+/*
+    The following few methods react to events in the simulation and create PhysicsEvents from them.
+    We cannot use signals because signals are not thread safe, godot will error if a non-deferred
+    signal is emitted while not on the main thread. We want our mods to be able to react immediately
+    to events, so we use this method instead
+*/
 void Marbles::PhysicsProjection::_on_marble_stopped(MarbleOrchestrator *orchestrator)
 {
     godot::Ref<PhysicsEvent> evt;
@@ -332,9 +351,6 @@ void Marbles::PhysicsProjection::_on_marble_collide_wall(MarbleOrchestrator *orc
 
 void Marbles::PhysicsProjection::_bind_methods()
 {
-    godot::ClassDB::bind_method(godot::D_METHOD(HANDLER_MARBLE_STOPPED, "marble"), &Marbles::PhysicsProjection::_on_marble_stopped);
-    godot::ClassDB::bind_method(godot::D_METHOD(HANDLER_MARBLE_COLLIDE_MARBLE, "m1", "m2"), &Marbles::PhysicsProjection::_on_marble_collide_marble);
-    godot::ClassDB::bind_method(godot::D_METHOD(HANDLER_MARBLE_COLLIDE_WALL, "marble"), &Marbles::PhysicsProjection::_on_marble_collide_wall);
     godot::ClassDB::bind_method(godot::D_METHOD("want_physics_input", "event", "on_tick"), &Marbles::PhysicsProjection::want_physics_input);
     godot::ClassDB::bind_method(godot::D_METHOD("read_tick", "tick_to_read"), &Marbles::PhysicsProjection::read_tick);
     godot::ClassDB::bind_method(godot::D_METHOD("start_physics_thread", "delta", "starting_tick"), &Marbles::PhysicsProjection::start_physics_thread);

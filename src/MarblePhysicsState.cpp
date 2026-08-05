@@ -31,8 +31,11 @@ void Marbles::MarblePhysicsState::apply_force(godot::Vector2 const &force)
     state = PhysicsState::MOVING;
 }
 
+// Returns true if the marble has just stopped, false otherwise
 bool Marbles::MarblePhysicsState::tick()
 {
+    // If the physics are idle or disabled, it's not moving and we don't need to
+    // perform any logic
     if (state == PhysicsState::IDLE || state == PhysicsState::DISABLED)
     {
         return false;
@@ -67,6 +70,9 @@ void Marbles::MarblePhysicsState::enable()
     state = PhysicsState::IDLE;
 }
 
+// We provide a way to create a copy of the current physics state
+// This lets us store the physics state at a current point in time as a snapshot
+// without accidentally changing the current instance
 godot::Ref<Marbles::MarblePhysicsState> Marbles::MarblePhysicsState::copy()
 {
     godot::Ref<Marbles::MarblePhysicsState> copy;

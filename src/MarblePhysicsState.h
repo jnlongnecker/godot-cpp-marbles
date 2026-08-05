@@ -3,6 +3,11 @@
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 
+/*
+    The MarblePhysicsState handles the low-level physics details like
+    the forces acting on the marble, its mass, position, velocity, and
+    provides APIs to manipulate the physics
+*/
 namespace Marbles
 {
 

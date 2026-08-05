@@ -4,6 +4,10 @@
 #include "MarblePhysicsState.h"
 #include "MarbleStats.h"
 
+/*
+    The MarbleStateBundle is a packet that describes the complete mutable state
+    of a Marble for a given frame
+*/
 namespace Marbles
 {
     class MarbleStateBundle : public godot::RefCounted
@@ -22,6 +26,12 @@ namespace Marbles
         {
             return stat_snapshot;
         }
+
+        /*
+            RefCounted objects MUST be initialized with the .instantiate() method, meaning that the 0 param constructor must
+            be public and must exist because .instantiate() will call it. If we want to construct our RefCounted objects with
+            "default parameters", then we use a pattern like this to do so
+        */
         static godot::Ref<MarbleStateBundle> create(godot::Ref<MarblePhysicsState> const physics_state, godot::Ref<MarbleStatSnapshot> const snapshot)
         {
             godot::Ref<MarbleStateBundle> new_ref;

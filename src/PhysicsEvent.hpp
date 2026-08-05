@@ -2,6 +2,13 @@
 
 #include <godot_cpp/classes/ref_counted.hpp>
 
+/*
+    PhysicsEvents are logs of notable things that happen
+    during the physics simulation. They're good to store because it
+    allows us to run the simulation to completion on a separate thread
+    for performance, but still know when things happened so we can react
+    to them in the UI on the right frame
+*/
 namespace Marbles
 {
 
@@ -36,6 +43,8 @@ namespace Marbles
             godot::ClassDB::bind_method(godot::D_METHOD("set_with", "val"), &PhysicsEvent::set_with);
             godot::ClassDB::bind_method(godot::D_METHOD("get_did_what"), &PhysicsEvent::get_did_what);
             godot::ClassDB::bind_method(godot::D_METHOD("set_did_what", "val"), &PhysicsEvent::set_did_what);
+
+            // For more in-depth on properties & enums, see MarbleStats.cpp
             ADD_PROPERTY(godot::PropertyInfo(godot::Variant::INT, "who"), "set_who", "get_who");
             ADD_PROPERTY(godot::PropertyInfo(godot::Variant::INT, "with"), "set_with", "get_with");
             ADD_PROPERTY(godot::PropertyInfo(godot::Variant::INT, "did_what"), "set_did_what", "get_did_what");

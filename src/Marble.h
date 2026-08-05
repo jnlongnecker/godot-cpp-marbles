@@ -8,6 +8,9 @@
 #include "MarbleStats.h"
 #include "MarblePhysicsState.h"
 
+/*
+    The Marble is the node that works with all the details of being a marble
+*/
 namespace Marbles
 {
     class Marble : public godot::Node2D
@@ -21,11 +24,6 @@ namespace Marbles
     public:
         godot::Ref<MarbleStats> stats;
         godot::Ref<MarblePhysicsState> physics_state;
-        // Can't be a StringName, causes a crash of the extension
-        inline static const char *SIGNAL_MARBLE_COLLIDE_MARBLE = "marble_collide_marble";
-        inline static const char *SIGNAL_MARBLE_COLLIDE_WALL = "marble_collide_wall";
-        inline static const char *SIGNAL_MARBLE_COLLIDE_SHAPE = "marble_collide_shape";
-        inline static const char *SIGNAL_MARBLE_STOPPED = "marble_stopped";
 
         void _enter_tree() override;
         godot::Ref<MarbleStats> get_stats() { return stats; }
@@ -37,7 +35,6 @@ namespace Marbles
         void mark_checked(Marble *marble);
         bool collide_boundaries(godot::Vector2 min, godot::Vector2 max);
         bool collide_marble(Marble *other_marble);
-        bool collide_shape(godot::Shape2D const &shape);
 
     protected:
         static void _bind_methods();

@@ -5,6 +5,15 @@
 #include "Marble.h"
 #include "MarbleMod.hpp"
 
+/*
+    The idea behind the MarbleOrchestrator is to provide an intermediary between the marble and
+    any mods that modify the marble. The MarbleMod needs to know about the Marble, but the Marble
+    doesn't need to know about the MarbleMod. Normally, the proper way to handle this would be
+    to use signals, but signals are not thread-safe and must be deferred for a main thread frame.
+    This is a problem, because we need our mods to react immediately to physics events. The
+    MarbleOrchestrator holds a marble and all of its mods so we can call the handlers implemented
+    in the MarbleMod's without a circular dependency between Marble and MarbleMod
+*/
 namespace Marbles
 {
     class MarbleOrchestrator : public godot::Node2D
@@ -15,6 +24,10 @@ namespace Marbles
         std::vector<MarbleMod *> mods;
         Marble *marble;
 
+        // Handles the signal for when a node is added as a direct child.
+        // We can check the kind of child it is immediately, and place it
+        // properly so we don't have to ever traverse the scene tree
+        // or call additional runtime casts
         void _on_child_added(Node *child)
         {
             if (typeid(*child) == typeid(MarbleMod))
@@ -29,6 +42,7 @@ namespace Marbles
             }
         }
 
+        // Same as above, but for when a node is removed
         void _on_child_removed(Node *child)
         {
             if (typeid(*child) == typeid(MarbleMod))
@@ -39,6 +53,8 @@ namespace Marbles
             else if (typeid(*child) == typeid(Marble))
             {
                 // Only update the registry if the current active marble is being removed
+                // Technically, multiple marbles can be added to a MarbleOrchestrator,
+                // but only the most recently added marble will be used
                 if (marble == child)
                 {
                     marble = nullptr;
@@ -47,6 +63,7 @@ namespace Marbles
             }
         }
 
+        // Stores mods added as children to the MarbleOrchestrator in a vector for quick reference
         void register_mod(MarbleMod *mod)
         {
             if (mod->get_id() != -1)
@@ -72,6 +89,8 @@ namespace Marbles
             mod->teardown();
         }
 
+        // If the active marble is added after a mod is registered or is changed,
+        // we need to update the MarbleMod's in the registry to point to the new marble
         void update_registry()
         {
             for (int i = 0; i < mods.size(); i++)
@@ -86,6 +105,7 @@ namespace Marbles
 
         MarbleOrchestrator()
         {
+            // These signals fire when nodes are added or removed from this node
             connect("child_entered_tree", callable_mp(this, &MarbleOrchestrator::_on_child_added));
             connect("child_exiting_tree", callable_mp(this, &MarbleOrchestrator::_on_child_removed));
             orchestrator_id = -1;
@@ -93,6 +113,9 @@ namespace Marbles
         Marble *get_marble() { return marble; }
         std::vector<MarbleMod *> *get_mods() { return &mods; }
 
+        // We can safeguard our MarbleOrchestrator by forcing it to have had a Marble added
+        // to it by the time the _ready lifecycle is hit.
+        // If it has no marble, it's not a valid orchestrator
         void _ready() override
         {
             if (marble == nullptr)

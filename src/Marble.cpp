@@ -18,6 +18,8 @@ void Marbles::Marble::_apply_friction(double delta)
 // At this point, values from the editor will have been populated if they will ever
 void Marbles::Marble::_enter_tree()
 {
+    // Our marble needs some stats to work properly, so we'll set some defaults in
+    // case those values weren't set in the editor
     if (stats == nullptr)
     {
         stats.instantiate();
@@ -44,6 +46,7 @@ void Marbles::Marble::stop()
     physics_state->stop();
 }
 
+// Returns true if the marble is stopped, otherwise false if moving
 bool Marbles::Marble::tick(double delta)
 {
     checked_marbles.clear();
@@ -139,8 +142,6 @@ bool Marbles::Marble::collide_marble(Marbles::Marble *other_marble)
     physics_state->apply_force(impulse * their_mass * -vec_collision_normal);
     other_marble->physics_state->apply_force(impulse * my_mass * vec_collision_normal);
 
-    // Emit signal
-    // emit_signal(SIGNAL_MARBLE_COLLIDE_MARBLE, this, other_marble);
     return true;
 }
 
@@ -153,12 +154,6 @@ void Marbles::Marble::_bind_methods()
     godot::ClassDB::bind_method(godot::D_METHOD("tick", "delta"), &Marbles::Marble::tick);
     godot::ClassDB::bind_method(godot::D_METHOD("collide_boundaries", "bounds_min", "bounds_max"), &Marbles::Marble::collide_boundaries);
     godot::ClassDB::bind_method(godot::D_METHOD("collide_marble", "other_marble"), &Marbles::Marble::collide_marble);
-    // godot::ClassDB::bind_method(godot::D_METHOD("collide_shape", "other_shape"), &Marbles::Marble::collide_shape);
 
     ADD_PROPERTY(godot::PropertyInfo(godot::Variant::OBJECT, "stats", godot::PROPERTY_HINT_RESOURCE_TYPE, "MarbleStats"), "set_stats", "get_stats");
-
-    ADD_SIGNAL(godot::MethodInfo(Marble::SIGNAL_MARBLE_COLLIDE_WALL, godot::PropertyInfo(godot::Variant::OBJECT, "marble")));
-    ADD_SIGNAL(godot::MethodInfo(Marble::SIGNAL_MARBLE_COLLIDE_MARBLE, godot::PropertyInfo(godot::Variant::OBJECT, "marble"), godot::PropertyInfo(godot::Variant::OBJECT, "other_marble")));
-    // ADD_SIGNAL(godot::MethodInfo(Marble::SIGNAL_MARBLE_COLLIDE_SHAPE, godot::PropertyInfo(godot::Variant::OBJECT, "marble"), godot::PropertyInfo(godot::Variant::OBJECT, "shape")));
-    ADD_SIGNAL(godot::MethodInfo(Marble::SIGNAL_MARBLE_STOPPED, godot::PropertyInfo(godot::Variant::OBJECT, "marble")));
 }

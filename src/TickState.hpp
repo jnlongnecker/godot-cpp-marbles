@@ -8,6 +8,10 @@
 using MarbleList = godot::TypedArray<godot::Ref<Marbles::MarbleStateBundle>>;
 using EventList = godot::TypedArray<godot::Ref<Marbles::PhysicsEvent>>;
 
+/*
+    The TickState holds the complete state data of a tick. The simulation should be able to
+    be stepped frame by frame with just the information from the TickState
+*/
 namespace Marbles
 {
     class TickState : public godot::RefCounted

@@ -4,10 +4,11 @@
             "name": "Win32",
             "includePath": [
                 "${default}",
+                "${workspaceFolder}/godot-cpp/include/**",
                 "${workspaceFolder}/godot-cpp/gen/include/**",
                 "${workspaceFolder}/godot-cpp/gdextension",
-                "${workspaceFolder}/godot-cpp/include/**",
-                "${workspaceFolder}/godot-cpp/include"
+                "${workspaceFolder}/godot-cpp/include",
+                "${workspaceFolder}/godot-cpp/gen/include"
             ],
             "defines": [
                 "_DEBUG",

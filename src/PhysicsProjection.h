@@ -18,11 +18,6 @@ namespace Marbles
         GDCLASS(PhysicsProjection, godot::RefCounted);
 
     public:
-        // Signal handlers
-        inline const static char *HANDLER_MARBLE_COLLIDE_MARBLE = "_on_marble_collide_marble";
-        inline const static char *HANDLER_MARBLE_COLLIDE_WALL = "_on_marble_collide_wall";
-        inline const static char *HANDLER_MARBLE_STOPPED = "_on_marble_stopped";
-
         // Public State
         bool running;
         bool has_unread_state();
