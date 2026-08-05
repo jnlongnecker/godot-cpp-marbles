@@ -186,7 +186,7 @@ namespace MyNamespace {
 }
 ```
 
-In the c++ world, this is generally the proper form: always specify the namespace that something comes from. This is the help distinguish where all the various bits of code live and help other programmers know that this `Node` class you're using comes from the `godot` namespace. However, if you want to avoid having to write the `godot` namespace all the time, you can add this line:
+In the c++ world, this is generally the proper form: always specify the namespace that something comes from. This is to help distinguish where all the various bits of code live and help other programmers know that this `Node` class you're using comes from the `godot` namespace. However, if you want to avoid having to write the `godot` namespace all the time, you can add this line:
 
 ```cpp
 using namespace godot;
