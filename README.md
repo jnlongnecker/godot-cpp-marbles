@@ -61,7 +61,7 @@ Similarly, you can name this `GDE_EXPORT` function whatever you want, but you'll
 
 ## About C++
 
-If you know about c++ already, then you can skip this section.
+If you know about c++ already, then you can skip this section (next section [here](#gdextension-tips--tricks)).
 
 C++ differs from GDScript in a number of ways that make it seem more intimidating. I won't be explaining all there is to know about c++, as I neither am a c++ expert nor do you need to know a ton about c++ in order to write cool GDExtensions. I will be explaining enough for you to be able to understand the code found in this repository and write similar code yourself.
 
