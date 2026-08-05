@@ -162,8 +162,8 @@ void Marbles::PhysicsProjection::update_marble_list(godot::TypedArray<MarbleOrch
     marbles.clear();
     for (int i = 0; i < new_marbles.size(); i++)
     {
-        Object *elem = new_marbles[i];
-        MarbleOrchestrator *marble = Object::cast_to<MarbleOrchestrator>(elem);
+        godot::Object *elem = new_marbles[i];
+        MarbleOrchestrator *marble = godot::Object::cast_to<MarbleOrchestrator>(elem);
         marbles.push_back(*marble);
     }
 }
